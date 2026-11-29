@@ -27,7 +27,7 @@ let scrcpyVersion: string | null = null
 let adbVersion: string | null = null
 let devicePollTimer: NodeJS.Timeout | null = null
 let lastDevicesJson = ''
-const detailsCache = new Map<string, { at: number; model?: string; brand?: string; androidVersion?: string; sdk?: number; resolution?: { width: number; height: number }; battery?: number }>()
+const detailsCache = new Map<string, { at: number; model?: string; brand?: string; androidVersion?: string; sdk?: number; resolution?: { width: number; height: number }; battery?: number; serialno?: string; androidId?: string }>()
 const sessions = new Map<string, ScrcpySession>()
 const reconnectAttempts = new Map<string, number>()
 const detachedWindows = new Map<string, BrowserWindow>()
@@ -210,7 +210,8 @@ async function enrichDevices(list: DeviceInfo[]): Promise<DeviceInfo[]> {
       androidVersion: cached?.androidVersion,
       sdk: cached?.sdk,
       resolution: cached?.resolution,
-      battery: cached?.battery
+      battery: cached?.battery,
+      deviceKey: cached?.serialno || cached?.androidId || device.serial
     })
   }
   return result
@@ -313,7 +314,8 @@ async function connectSession(serial: string): Promise<{ ok: boolean; error?: st
     deviceName: details?.model || serial,
     model: details?.model,
     androidVersion: details?.androidVersion,
-    battery: details?.battery
+    battery: details?.battery,
+    deviceKey: details?.deviceKey || serial
   })
   attachSession(session)
 

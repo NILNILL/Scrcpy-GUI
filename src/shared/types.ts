@@ -47,6 +47,7 @@ export interface AppSettings {
     /** Pop each device out into its own window as soon as it connects */
     autoDetach: boolean
   }
+  plugins: PluginSettings
   paths: {
     /** Empty string = auto-detect from the bundled folder */
     adb: string
@@ -69,6 +70,40 @@ export type DeepPartial<T> = {
   [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K]
 }
 
+export interface TapButtonConfig {
+  id: string
+  label: string
+  /** Normalized position inside the mirrored video, 0..1 */
+  x: number
+  y: number
+}
+
+export interface TapScheme {
+  id: string
+  name: string
+  buttons: TapButtonConfig[]
+  updatedAt: number
+}
+
+export interface TapKnownDevice {
+  name: string
+  lastSeen: number
+}
+
+export interface TapAssistData {
+  schemes: TapScheme[]
+  selectedSchemeId: string
+  /** deviceKey -> scheme id */
+  deviceSchemes: Record<string, string>
+  /** deviceKey -> last connected device info */
+  knownDevices: Record<string, TapKnownDevice>
+}
+
+export interface PluginSettings {
+  enabled: string[]
+  tapAssist: TapAssistData
+}
+
 export type DeviceState = 'device' | 'unauthorized' | 'offline' | 'connecting' | 'unknown'
 export type DeviceConnection = 'usb' | 'tcpip'
 
@@ -84,6 +119,8 @@ export interface DeviceInfo {
   battery?: number
   ip?: string
   product?: string
+  /** Stable identity across USB / Wi-Fi for the same physical device */
+  deviceKey?: string
 }
 
 export type SessionStatus = 'starting' | 'streaming' | 'error' | 'closed'
@@ -97,6 +134,7 @@ export interface SessionInfo {
   width: number
   height: number
   codec?: string
+  deviceKey?: string
   status: SessionStatus
   error?: string
   startedAt: number

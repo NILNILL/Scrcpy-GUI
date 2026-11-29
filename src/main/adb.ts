@@ -15,6 +15,8 @@ export interface DeviceDetails {
   resolution?: { width: number; height: number }
   battery?: number
   product?: string
+  serialno?: string
+  androidId?: string
 }
 
 const ADB_TIMEOUT = 12_000
@@ -102,7 +104,8 @@ export class AdbClient {
   async getDetails(serial: string): Promise<DeviceDetails> {
     const cmd =
       'getprop ro.product.model; getprop ro.product.brand; getprop ro.build.version.release; ' +
-      'getprop ro.build.version.sdk; wm size; dumpsys battery | grep -m1 level'
+      'getprop ro.build.version.sdk; wm size; dumpsys battery | grep -m1 level; ' +
+      'echo __SC_SERIAL__; getprop ro.serialno; echo __SC_ANDROID_ID__; settings get secure android_id'
     const res = await this.exec(['-s', serial, 'shell', cmd], 15_000)
     if (res.code !== 0) return {}
     const lines = res.stdout.split(/\r?\n/).map((l) => l.trim())
@@ -122,6 +125,16 @@ export class AdbClient {
     if (batteryLine) {
       const level = Number.parseInt(batteryLine.split(':')[1] ?? '', 10)
       if (Number.isFinite(level)) details.battery = level
+    }
+    const serialIndex = lines.indexOf('__SC_SERIAL__')
+    if (serialIndex >= 0) {
+      const value = lines[serialIndex + 1]
+      if (value && value !== 'unknown' && value !== 'null') details.serialno = value
+    }
+    const androidIdIndex = lines.indexOf('__SC_ANDROID_ID__')
+    if (androidIdIndex >= 0) {
+      const value = lines[androidIdIndex + 1]
+      if (value && value !== 'null' && value !== 'unknown') details.androidId = value
     }
     return details
   }

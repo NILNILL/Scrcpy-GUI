@@ -25,6 +25,7 @@ export interface ScrcpySessionOptions {
   model?: string
   androidVersion?: string
   battery?: number
+  deviceKey?: string
 }
 
 class SocketReader {
@@ -190,6 +191,7 @@ export class ScrcpySession extends EventEmitter {
       status: 'starting',
       startedAt: this.startedAt,
       battery: options.battery,
+      deviceKey: options.deviceKey,
       fps: 0
     }
   }

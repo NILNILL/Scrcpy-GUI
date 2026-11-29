@@ -20,7 +20,7 @@ import type {
 import { useI18n } from '../i18n'
 
 export type View = 'home' | 'stage' | 'settings'
-export type SettingsSection = 'general' | 'appearance' | 'mirror' | 'connection' | 'paths' | 'cli' | 'about'
+export type SettingsSection = 'general' | 'appearance' | 'mirror' | 'connection' | 'paths' | 'plugins' | 'cli' | 'about'
 export type ThemeResolved = 'light' | 'dark'
 
 export interface ToastItem {

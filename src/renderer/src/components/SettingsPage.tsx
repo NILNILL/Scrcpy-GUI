@@ -12,6 +12,7 @@ import {
   Moon,
   Palette,
   Plug,
+  Puzzle,
   RotateCcw,
   Save,
   ShieldCheck,
@@ -25,6 +26,7 @@ import { APP_AUTHOR, APP_HOMEPAGE } from '@shared/types'
 import { useApp } from '../state/store'
 import { LANGUAGE_OPTIONS, useI18n, type TranslationKey } from '../i18n'
 import { CliConsole } from './CliConsole'
+import { PluginsSettings } from './PluginsSettings'
 import { Field, Logo, Modal, Segmented, SwitchRow } from './ui'
 
 const ACCENTS: { id: AccentId; color: string; soft: string; labelKey: TranslationKey }[] = [
@@ -41,6 +43,7 @@ const SECTIONS = [
   { id: 'mirror' as const, labelKey: 'settings.nav.mirror' as const, icon: <Smartphone size={17} /> },
   { id: 'connection' as const, labelKey: 'settings.nav.connection' as const, icon: <Plug size={17} /> },
   { id: 'paths' as const, labelKey: 'settings.nav.paths' as const, icon: <FolderOpen size={17} /> },
+  { id: 'plugins' as const, labelKey: 'settings.nav.plugins' as const, icon: <Puzzle size={17} /> },
   { id: 'cli' as const, labelKey: 'settings.nav.cli' as const, icon: <Terminal size={17} /> },
   { id: 'about' as const, labelKey: 'settings.nav.about' as const, icon: <Info size={17} /> }
 ]
@@ -416,6 +419,8 @@ export function SettingsPage(): React.JSX.Element {
           ) : null}
 
           {settingsSection === 'cli' ? <CliConsole /> : null}
+
+          {settingsSection === 'plugins' ? <PluginsSettings /> : null}
 
           {settingsSection === 'about' ? (
             <div className="settings-panel">
