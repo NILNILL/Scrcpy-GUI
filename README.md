@@ -25,7 +25,7 @@ Scrcpy-GUI 是面向 Windows 的 scrcpy 桌面客户端。它把 scrcpy 的镜�
 
 ## 插件系统
 
-![键盘按键插件设置](screenshots/137-plugin-keyboard-settings.png)
+![键盘按键插件设置](screenshots/137-plugin-settings-fixed.png)
 
 从 1.1.0 开始，插件不随软件内置，而是作为独立文件夹存在。把插件文件夹拖入下面的目录，回到「设置 → 插件」点击「重新扫描」，识别后打开开关即可注入：
 
@@ -59,6 +59,7 @@ plugin-tap-keyboard/
   README.md
 ```
 
+
 ## 技术栈
 
 | 层 | 技术 |
@@ -69,6 +70,7 @@ plugin-tap-keyboard/
 | 视频 | scrcpy-server 5.0.1、WebCodecs `VideoDecoder`、Canvas 2D |
 | 控制 | 直接实现 scrcpy control 协议 |
 | 设备 | adb（随 scrcpy 分发） |
+| 插件 | 独立文件夹 + `plugin.json` + 渲染进程注入 |
 | 打包 | electron-builder、NSIS |
 
 项目没有引入原生 Node 插件：视频解码由 Chromium 的 WebCodecs 完成。
