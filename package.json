@@ -1,0 +1,91 @@
+{
+  "name": "scrcpy-gui",
+  "version": "1.0.0",
+  "description": "Scrcpy-GUI — a soft, multi-device desktop controller for scrcpy, by NIL",
+  "main": "./out/main/index.js",
+  "author": "NIL (https://github.com/NILNILL)",
+  "homepage": "https://github.com/NILNILL/Scrcpy-GUI",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NILNILL/Scrcpy-GUI.git"
+  },
+  "bugs": {
+    "url": "https://github.com/NILNILL/Scrcpy-GUI/issues"
+  },
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "pack": "electron-vite build && electron-builder --win --x64 --dir",
+    "dist": "electron-vite build && electron-builder --win --x64"
+  },
+  "build": {
+    "appId": "com.scrcpygui.app",
+    "productName": "Scrcpy-GUI",
+    "copyright": "Copyright © 2026 NIL",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "scrcpy-win64-v5.0.1",
+        "to": "scrcpy",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      }
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Scrcpy-GUI",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "artifactName": "${productName}-${version}-setup.${ext}"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "lucide-react": "^1.84.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "5.9.3",
+    "vite": "^8.4.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

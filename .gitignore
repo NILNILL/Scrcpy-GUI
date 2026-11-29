@@ -1,0 +1,11 @@
+node_modules/
+out/
+release/
+dist/
+.pnpm-store/
+.electron-cache/
+.electron-builder-cache/
+scrcpy-win64-v5.0.1/
+scrcpy-master/
+*.zip
+*.log
