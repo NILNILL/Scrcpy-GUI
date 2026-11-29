@@ -18,6 +18,7 @@ import type {
   VideoChunk
 } from '@shared/types'
 import { APP_VERSION, SCRCPY_TARGET_VERSION } from '@shared/types'
+import { PLUGIN_API_VERSION, type InstalledPlugin, type PluginCode, type PluginManifest } from '@shared/plugins'
 
 let mainWindow: BrowserWindow | null = null
 let paths: ResolvedPaths
@@ -39,6 +40,77 @@ app.setName('Scrcpy-GUI')
 
 function appIconPath(): string {
   return app.isPackaged ? path.join(process.resourcesPath, 'icon.png') : path.join(app.getAppPath(), 'build/icon.png')
+}
+
+function pluginsDir(): string {
+  const dir = path.join(app.getPath('userData'), 'plugins')
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
+function readPluginManifest(folderPath: string): PluginManifest | null {
+  try {
+    const manifestPath = path.join(folderPath, 'plugin.json')
+    if (!fs.existsSync(manifestPath)) return null
+    const raw = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Record<string, unknown>
+    if (raw.apiVersion !== PLUGIN_API_VERSION) return null
+    if (typeof raw.id !== 'string' || !/^[a-z0-9][a-z0-9._-]{1,63}$/i.test(raw.id)) return null
+    if (typeof raw.entry !== 'string' || !raw.entry || path.isAbsolute(raw.entry)) return null
+    const entryPath = path.resolve(folderPath, raw.entry)
+    if (!entryPath.startsWith(path.resolve(folderPath) + path.sep)) return null
+    if (!fs.existsSync(entryPath) || !fs.statSync(entryPath).isFile()) return null
+    const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.slice(0, max) : '')
+    return {
+      id: raw.id,
+      name: text(raw.name, 80) || raw.id,
+      version: text(raw.version, 32) || '0.0.0',
+      author: text(raw.author, 80) || 'unknown',
+      description: text(raw.description, 300),
+      entry: raw.entry,
+      apiVersion: PLUGIN_API_VERSION
+    }
+  } catch {
+    return null
+  }
+}
+
+function scanPlugins(): InstalledPlugin[] {
+  const dir = pluginsDir()
+  const enabled = new Set(getSettings().plugins.enabled)
+  const result: InstalledPlugin[] = []
+  const seen = new Set<string>()
+  let entries: fs.Dirent[] = []
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return []
+  }
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue
+    const folderPath = path.join(dir, entry.name)
+    const manifest = readPluginManifest(folderPath)
+    if (!manifest || seen.has(manifest.id)) continue
+    seen.add(manifest.id)
+    result.push({ manifest, folder: entry.name, enabled: enabled.has(manifest.id) })
+  }
+  result.sort((a, b) => a.manifest.name.localeCompare(b.manifest.name))
+  return result
+}
+
+function loadPluginCode(id: string): PluginCode {
+  const dir = pluginsDir()
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const folderPath = path.join(dir, entry.name)
+    const manifest = readPluginManifest(folderPath)
+    if (!manifest || manifest.id !== id) continue
+    const entryPath = path.resolve(folderPath, manifest.entry)
+    if (!entryPath.startsWith(path.resolve(folderPath) + path.sep)) throw new Error('Invalid plugin entry path')
+    const stat = fs.statSync(entryPath)
+    if (stat.size > 2 * 1024 * 1024) throw new Error('Plugin entry is too large')
+    return { manifest, code: fs.readFileSync(entryPath, 'utf8') }
+  }
+  throw new Error('PLUGIN_NOT_FOUND')
 }
 
 function resolveLocale(setting: AppSettings['language']): ResolvedLanguage {
@@ -390,7 +462,8 @@ function registerIpc(): void {
         scrcpyDir: paths.scrcpyDir,
         scrcpyExe: paths.scrcpyExe,
         serverPath: paths.serverPath,
-        userData: paths.userData
+        userData: paths.userData,
+        pluginsDir: pluginsDir()
       },
       platform: process.platform,
       isPackaged: app.isPackaged
@@ -424,6 +497,13 @@ function registerIpc(): void {
     } catch {
       return []
     }
+  })
+
+  ipcMain.handle('plugins:scan', () => scanPlugins())
+  ipcMain.handle('plugins:load', (_event, id: string) => loadPluginCode(id))
+  ipcMain.handle('plugins:open-folder', async () => {
+    const dir = pluginsDir()
+    await shell.openPath(dir)
   })
 
   ipcMain.handle('devices:connect', async (_event, serial: string) => connectSession(serial))

@@ -1,4 +1,6 @@
-export const APP_VERSION = '1.0.0'
+import type { InstalledPlugin, PluginCode } from './plugins'
+
+export const APP_VERSION = '1.1.0'
 export const SCRCPY_TARGET_VERSION = '5.0.1'
 export const APP_AUTHOR = 'NIL'
 export const APP_HOMEPAGE = 'https://github.com/NILNILL/Scrcpy-GUI'
@@ -70,38 +72,10 @@ export type DeepPartial<T> = {
   [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K]
 }
 
-export interface TapButtonConfig {
-  id: string
-  label: string
-  /** Normalized position inside the mirrored video, 0..1 */
-  x: number
-  y: number
-}
-
-export interface TapScheme {
-  id: string
-  name: string
-  buttons: TapButtonConfig[]
-  updatedAt: number
-}
-
-export interface TapKnownDevice {
-  name: string
-  lastSeen: number
-}
-
-export interface TapAssistData {
-  schemes: TapScheme[]
-  selectedSchemeId: string
-  /** deviceKey -> scheme id */
-  deviceSchemes: Record<string, string>
-  /** deviceKey -> last connected device info */
-  knownDevices: Record<string, TapKnownDevice>
-}
-
 export interface PluginSettings {
   enabled: string[]
-  tapAssist: TapAssistData
+  /** Arbitrary data owned by each external plugin, keyed by plugin id */
+  data: Record<string, unknown>
 }
 
 export type DeviceState = 'device' | 'unauthorized' | 'offline' | 'connecting' | 'unknown'
@@ -204,6 +178,7 @@ export interface Bootstrap {
     scrcpyExe: string
     serverPath: string
     userData: string
+    pluginsDir: string
   }
   platform: string
   isPackaged: boolean
@@ -260,6 +235,8 @@ export interface AppApi {
   bootstrap: () => Promise<Bootstrap>
   updateSettings: (patch: DeepPartial<AppSettings>) => Promise<AppSettings>
   resetSettings: () => Promise<AppSettings>
+  scanPlugins: () => Promise<InstalledPlugin[]>
+  loadPlugin: (id: string) => Promise<PluginCode>
   listDevices: () => Promise<DeviceInfo[]>
   listSessions: () => Promise<SessionInfo[]>
   connect: (serial: string) => Promise<ConnectResult>
@@ -280,6 +257,7 @@ export interface AppApi {
   cliClearHistory: () => Promise<AppSettings>
   readClipboard: () => Promise<string>
   openPath: (path: string) => Promise<void>
+  openPluginFolder: () => Promise<void>
   openExternal: (url: string) => Promise<void>
   onDevicesChanged: (cb: (devices: DeviceInfo[]) => void) => () => void
   onSession: (cb: (session: SessionInfo) => void) => () => void

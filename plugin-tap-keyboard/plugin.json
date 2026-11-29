@@ -1,0 +1,9 @@
+{
+  "id": "tap-keyboard",
+  "name": "键盘按键悬浮球",
+  "version": "1.1.0",
+  "author": "NIL",
+  "description": "在手机画面上放置可拖动的键盘按键悬浮球；点击/长按模拟键盘按键，支持按键捕获、大小调整、多套方案和按手机记忆。",
+  "entry": "index.js",
+  "apiVersion": 1
+}

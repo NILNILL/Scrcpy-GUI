@@ -1,5 +1,4 @@
 import type { AppSettings } from './types'
-import { createDefaultTapAssistData } from './plugins'
 
 export const defaultSettings: AppSettings = {
   schemaVersion: 1,
@@ -27,7 +26,7 @@ export const defaultSettings: AppSettings = {
   },
   plugins: {
     enabled: [],
-    tapAssist: createDefaultTapAssistData()
+    data: {}
   },
   paths: {
     adb: '',

@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BatteryMedium, Crosshair, ExternalLink, Keyboard, Maximize2, Minimize2, MoreHorizontal, MousePointerClick, Radio, RefreshCw, X } from 'lucide-react'
+import { BatteryMedium, Crosshair, ExternalLink, Keyboard, Maximize2, Minimize2, MoreHorizontal, Radio, RefreshCw, X } from 'lucide-react'
 import type { SessionInfo } from '@shared/types'
 import { useApp } from '../state/store'
 import { useI18n } from '../i18n'
 import { ControlBar } from './ControlBar'
-import { TapAssistOverlay } from './TapAssistOverlay'
-import { TapAssistPanel } from './TapAssistPanel'
 import { VideoCanvas, type VideoCanvasHandle } from './VideoCanvas'
 import { Modal } from './ui'
-import { useTapAssist } from '../plugins/useTapAssist'
+import { PluginOverlayHost } from '../plugins/PluginSurfaces'
 
 export function DevicePane({
   session,
@@ -30,19 +28,9 @@ export function DevicePane({
   const [text, setText] = useState('')
   const [recording, setRecording] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
-  const [tapPanelOpen, setTapPanelOpen] = useState(false)
-  const [tapEditing, setTapEditing] = useState(false)
   const moreRef = useRef<HTMLDivElement>(null)
   const isFullscreen = fullscreenId === session.id
   const connection = session.serial.includes(':') ? t('home.wifi') : t('home.usb')
-  const { enabled: tapEnabled } = useTapAssist()
-
-  useEffect(() => {
-    if (!tapEnabled) {
-      setTapPanelOpen(false)
-      setTapEditing(false)
-    }
-  }, [tapEnabled])
 
   useEffect(() => {
     if (!moreOpen) return
@@ -207,17 +195,7 @@ export function DevicePane({
           onRecordingChange={setRecording}
           onExitKeyboard={() => setKeyboardEnabled(false)}
         />
-        {tapEnabled && session.status === 'streaming' ? (
-          <>
-            <TapAssistOverlay session={session} editing={tapEditing} onDoneEdit={() => setTapEditing(false)} />
-            {!tapEditing ? (
-              <button type="button" className="tap-open" onClick={() => setTapPanelOpen(true)} data-testid="tap-open" title={t('plugins.tap.panelTitle')}>
-                <MousePointerClick size={14} />
-                <span>{t('plugins.tap.short')}</span>
-              </button>
-            ) : null}
-          </>
-        ) : null}
+        <PluginOverlayHost session={session} active={focused} />
         {session.status === 'error' ? (
           <div className="pane-error">
             <div className="pane-error-title">{t('stage.errorTitle')}</div>
@@ -285,16 +263,6 @@ export function DevicePane({
           <span className="field-hint">{t('text.hint')}</span>
         </div>
       </Modal>
-
-      <TapAssistPanel
-        session={session}
-        open={tapPanelOpen}
-        onClose={() => setTapPanelOpen(false)}
-        onStartEdit={() => {
-          setTapPanelOpen(false)
-          setTapEditing(true)
-        }}
-      />
     </div>
   )
 }

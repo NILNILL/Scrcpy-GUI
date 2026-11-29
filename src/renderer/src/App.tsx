@@ -3,6 +3,7 @@ import { AlertCircle, Loader2 } from 'lucide-react'
 import type { Bootstrap } from '@shared/types'
 import { I18nProvider } from './i18n'
 import { AppProvider, useApp } from './state/store'
+import { PluginProvider } from './plugins/PluginHost'
 import { TitleBar } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
 import { HomePage } from './components/HomePage'
@@ -79,7 +80,9 @@ export default function App(): React.JSX.Element {
   return (
     <I18nProvider locale={boot.resolvedLocale}>
       <AppProvider boot={boot}>
-        <AppRouter />
+        <PluginProvider>
+          <AppRouter />
+        </PluginProvider>
       </AppProvider>
     </I18nProvider>
   )

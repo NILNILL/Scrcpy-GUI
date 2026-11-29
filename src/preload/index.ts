@@ -9,6 +9,7 @@ import type {
   SessionInfo,
   VideoChunk
 } from '@shared/types'
+import type { InstalledPlugin, PluginCode } from '@shared/plugins'
 
 function subscribe<T>(channel: string, callback: (payload: T) => void): () => void {
   const listener = (_event: Electron.IpcRendererEvent, payload: T): void => callback(payload)
@@ -22,6 +23,8 @@ const api: AppApi = {
   bootstrap: () => ipcRenderer.invoke('app:bootstrap') as Promise<Bootstrap>,
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
   resetSettings: () => ipcRenderer.invoke('settings:reset'),
+  scanPlugins: () => ipcRenderer.invoke('plugins:scan') as Promise<InstalledPlugin[]>,
+  loadPlugin: (id) => ipcRenderer.invoke('plugins:load', id) as Promise<PluginCode>,
   listDevices: () => ipcRenderer.invoke('devices:list') as Promise<DeviceInfo[]>,
   listSessions: () => ipcRenderer.invoke('session:list') as Promise<SessionInfo[]>,
   connect: (serial) => ipcRenderer.invoke('devices:connect', serial),
@@ -41,6 +44,7 @@ const api: AppApi = {
   cliClearHistory: () => ipcRenderer.invoke('cli:clear-history'),
   readClipboard: () => ipcRenderer.invoke('clipboard:read') as Promise<string>,
   openPath: (target) => ipcRenderer.invoke('path:open', target),
+  openPluginFolder: () => ipcRenderer.invoke('plugins:open-folder'),
   openExternal: (url) => ipcRenderer.invoke('external:open', url),
 
   onDevicesChanged: (cb) => subscribe<DeviceInfo[]>('devices:changed', cb),
