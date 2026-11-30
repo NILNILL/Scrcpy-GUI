@@ -136,8 +136,6 @@ release/Scrcpy-GUI-1.1.0-setup.exe
 release/win-unpacked/
 ```
 
-## 程序员会问的问题
-
 ### 为什么不用 `scrcpy.exe` 的窗口嵌入？
 
 原版 scrcpy 使用 SDL 窗口，嵌入 Electron 会遇到 Chromium 合成、子窗口层级、输入焦点和缩放冲突。这里直接实现 scrcpy 协议，视频就是普通 Canvas，因此能自然参与 React 布局，也方便做多设备、独立窗口和全屏。
