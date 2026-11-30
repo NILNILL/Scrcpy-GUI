@@ -8,6 +8,8 @@ export interface PluginManifest {
   description: string
   entry: string
   apiVersion: number
+  /** Monotonic plugin revision used to prefer an updated bundled copy */
+  revision: number
 }
 
 export interface InstalledPlugin {

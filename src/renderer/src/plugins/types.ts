@@ -10,6 +10,8 @@ export interface DevicePluginContext {
   container: HTMLElement
   locale: string
   isActive: () => boolean
+  focus: () => void
+  sendTouch: (x: number, y: number, action: 'down' | 'up', pointerId?: number) => void
   sendKey: (keyCode: number, action: 'down' | 'up') => void
   getData: <T = unknown>() => T | null
   saveData: (data: unknown) => Promise<void>
@@ -23,6 +25,8 @@ export interface SettingsPluginContext {
   getData: <T = unknown>() => T | null
   saveData: (data: unknown) => Promise<void>
   notify: (message: string, kind?: 'info' | 'success' | 'error') => void
+  saveTextFile: (suggestedName: string, content: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean }>
+  openTextFile: () => Promise<{ ok: boolean; content?: string; path?: string; canceled?: boolean }>
 }
 
 export type DeviceMount = (ctx: DevicePluginContext) => PluginHandle | void

@@ -1,4 +1,5 @@
 import { Loader2, Minus, PanelTopClose, X } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { useApp } from '../state/store'
 import { useI18n } from '../i18n'
 import { DevicePane } from './DevicePane'
@@ -10,6 +11,16 @@ export function DetachedApp({ id }: { id: string }): React.JSX.Element {
   const { t } = useI18n()
   const session = sessionMap[id]
   const connection = session?.serial.includes(':') ? t('home.wifi') : t('home.usb')
+  const lastOrientationRef = useRef('')
+
+  useEffect(() => {
+    if (!session || !session.width || !session.height) return
+    const orientation = session.width >= session.height ? 'landscape' : 'portrait'
+    if (lastOrientationRef.current !== orientation) {
+      lastOrientationRef.current = orientation
+      void window.api.fitDetachedWindow(session.width, session.height)
+    }
+  }, [session?.width, session?.height])
 
   return (
     <div className="detached-root" data-testid="detached-root">

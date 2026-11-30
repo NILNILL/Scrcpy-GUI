@@ -48,6 +48,11 @@ function pluginsDir(): string {
   return dir
 }
 
+function pluginRoots(): string[] {
+  const roots = [path.join(path.dirname(app.getPath('exe')), 'plugins'), pluginsDir()]
+  return [...new Set(roots.map((root) => path.resolve(root)))]
+}
+
 function readPluginManifest(folderPath: string): PluginManifest | null {
   try {
     const manifestPath = path.join(folderPath, 'plugin.json')
@@ -67,7 +72,8 @@ function readPluginManifest(folderPath: string): PluginManifest | null {
       author: text(raw.author, 80) || 'unknown',
       description: text(raw.description, 300),
       entry: raw.entry,
-      apiVersion: PLUGIN_API_VERSION
+      apiVersion: PLUGIN_API_VERSION,
+      revision: Number.isFinite(Number(raw.revision)) ? Math.max(0, Number(raw.revision)) : 0
     }
   } catch {
     return null
@@ -75,42 +81,52 @@ function readPluginManifest(folderPath: string): PluginManifest | null {
 }
 
 function scanPlugins(): InstalledPlugin[] {
-  const dir = pluginsDir()
   const enabled = new Set(getSettings().plugins.enabled)
-  const result: InstalledPlugin[] = []
-  const seen = new Set<string>()
-  let entries: fs.Dirent[] = []
-  try {
-    entries = fs.readdirSync(dir, { withFileTypes: true })
-  } catch {
-    return []
+  const byId = new Map<string, InstalledPlugin>()
+  for (const dir of pluginRoots()) {
+    let entries: fs.Dirent[] = []
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue
+      const folderPath = path.join(dir, entry.name)
+      const manifest = readPluginManifest(folderPath)
+      if (!manifest) continue
+      const existing = byId.get(manifest.id)
+      if (!existing || manifest.revision > existing.manifest.revision) {
+        byId.set(manifest.id, { manifest, folder: entry.name, enabled: enabled.has(manifest.id) })
+      }
+    }
   }
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue
-    const folderPath = path.join(dir, entry.name)
-    const manifest = readPluginManifest(folderPath)
-    if (!manifest || seen.has(manifest.id)) continue
-    seen.add(manifest.id)
-    result.push({ manifest, folder: entry.name, enabled: enabled.has(manifest.id) })
-  }
-  result.sort((a, b) => a.manifest.name.localeCompare(b.manifest.name))
-  return result
+  return [...byId.values()].sort((a, b) => a.manifest.name.localeCompare(b.manifest.name))
 }
 
 function loadPluginCode(id: string): PluginCode {
-  const dir = pluginsDir()
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue
-    const folderPath = path.join(dir, entry.name)
-    const manifest = readPluginManifest(folderPath)
-    if (!manifest || manifest.id !== id) continue
-    const entryPath = path.resolve(folderPath, manifest.entry)
-    if (!entryPath.startsWith(path.resolve(folderPath) + path.sep)) throw new Error('Invalid plugin entry path')
-    const stat = fs.statSync(entryPath)
-    if (stat.size > 2 * 1024 * 1024) throw new Error('Plugin entry is too large')
-    return { manifest, code: fs.readFileSync(entryPath, 'utf8') }
+  let best: { manifest: PluginManifest; path: string } | null = null
+  for (const dir of pluginRoots()) {
+    let entries: fs.Dirent[] = []
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue
+      const folderPath = path.join(dir, entry.name)
+      const manifest = readPluginManifest(folderPath)
+      if (!manifest || manifest.id !== id) continue
+      if (!best || manifest.revision > best.manifest.revision) best = { manifest, path: folderPath }
+    }
   }
-  throw new Error('PLUGIN_NOT_FOUND')
+  if (!best) throw new Error('PLUGIN_NOT_FOUND')
+  const entryPath = path.resolve(best.path, best.manifest.entry)
+  if (!entryPath.startsWith(path.resolve(best.path) + path.sep)) throw new Error('Invalid plugin entry path')
+  const stat = fs.statSync(entryPath)
+  if (stat.size > 2 * 1024 * 1024) throw new Error('Plugin entry is too large')
+  return { manifest: best.manifest, code: fs.readFileSync(entryPath, 'utf8') }
 }
 
 function resolveLocale(setting: AppSettings['language']): ResolvedLanguage {
@@ -584,6 +600,88 @@ function registerIpc(): void {
   })
   ipcMain.on('window:close', (event) => {
     BrowserWindow.fromWebContents(event.sender)?.close()
+  })
+
+  ipcMain.handle('window:focus', (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win || win.isDestroyed()) return
+    if (win.isMinimized()) win.restore()
+    win.show()
+    win.focus()
+    win.webContents.focus()
+  })
+
+  ipcMain.handle('window:fit-detached', (event, width: number, height: number) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win || win.isDestroyed() || !width || !height) return
+    const workArea = screen.getDisplayMatching(win.getBounds()).workArea
+    const chromeHeight = 190
+    const chromeWidth = 32
+    const maxWidth = Math.min(workArea.width - 24, 1280)
+    const maxHeight = Math.min(workArea.height - 24, 1000)
+    let nextWidth = maxWidth
+    let nextHeight = Math.round((nextWidth * height) / width) + chromeHeight
+    if (height >= width) {
+      nextHeight = maxHeight
+      nextWidth = Math.round(((nextHeight - chromeHeight) * width) / height) + chromeWidth
+    }
+    if (nextHeight > maxHeight) {
+      nextHeight = maxHeight
+      nextWidth = Math.round(((nextHeight - chromeHeight) * width) / height) + chromeWidth
+    }
+    if (nextWidth > maxWidth) {
+      nextWidth = maxWidth
+      nextHeight = Math.round(((nextWidth - chromeWidth) * height) / width) + chromeHeight
+    }
+    nextWidth = Math.max(420, Math.round(nextWidth))
+    nextHeight = Math.max(520, Math.round(nextHeight))
+    win.setBounds(
+      {
+        x: Math.round(workArea.x + (workArea.width - nextWidth) / 2),
+        y: Math.round(workArea.y + (workArea.height - nextHeight) / 2),
+        width: nextWidth,
+        height: nextHeight
+      },
+      true
+    )
+  })
+
+  ipcMain.handle('file:save-text', async (event, suggestedName: string, content: string) => {
+    if (typeof content !== 'string' || content.length > 4 * 1024 * 1024) return { ok: false }
+    const name = path.basename(typeof suggestedName === 'string' && suggestedName ? suggestedName : 'mapping.json')
+    const safeName = name.toLowerCase().endsWith('.json') ? name : `${name}.json`
+    const owner = BrowserWindow.fromWebContents(event.sender)
+    const options = {
+      title: '保存按键映射',
+      defaultPath: path.join(app.getPath('documents'), safeName),
+      filters: [{ name: 'JSON', extensions: ['json'] }]
+    }
+    const result = owner ? await dialog.showSaveDialog(owner, options) : await dialog.showSaveDialog(options)
+    if (result.canceled || !result.filePath) return { ok: false, canceled: true }
+    try {
+      fs.writeFileSync(result.filePath, content, 'utf8')
+      return { ok: true, path: result.filePath }
+    } catch {
+      return { ok: false }
+    }
+  })
+
+  ipcMain.handle('file:open-text', async (event) => {
+    const owner = BrowserWindow.fromWebContents(event.sender)
+    const options: Electron.OpenDialogOptions = {
+      title: '导入按键映射',
+      properties: ['openFile'],
+      filters: [{ name: 'JSON', extensions: ['json'] }]
+    }
+    const result = owner ? await dialog.showOpenDialog(owner, options) : await dialog.showOpenDialog(options)
+    if (result.canceled || result.filePaths.length === 0) return { ok: false, canceled: true }
+    try {
+      const filePath = result.filePaths[0]
+      if (fs.statSync(filePath).size > 4 * 1024 * 1024) return { ok: false }
+      return { ok: true, path: filePath, content: fs.readFileSync(filePath, 'utf8') }
+    } catch {
+      return { ok: false }
+    }
   })
   ipcMain.handle('window:is-maximized', (event) => BrowserWindow.fromWebContents(event.sender)?.isMaximized() ?? false)
   ipcMain.on('window:set-fullscreen', (event, fullscreen: boolean) => {

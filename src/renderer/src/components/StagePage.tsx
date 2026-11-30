@@ -24,6 +24,7 @@ export function StagePage(): React.JSX.Element {
 
   const focused = sessions.find((session) => session.id === focusedId) ?? sessions[0]
   const visible = layout === 'focus' && focused ? [focused] : sessions
+  const focusedLandscape = Boolean(focused && focused.width > focused.height)
 
   if (sessions.length === 0) {
     return (
@@ -110,7 +111,7 @@ export function StagePage(): React.JSX.Element {
         </div>
       </header>
 
-      <div className={`stage-grid ${layout} count-${visible.length}`} data-testid="stage-grid">
+      <div className={`stage-grid ${layout} count-${visible.length} ${focusedLandscape ? 'landscape' : 'portrait'}`} data-testid="stage-grid">
         {visible.map((session) =>
           detachedIds.includes(session.id) ? (
             <DetachedCard key={session.id} session={session} />

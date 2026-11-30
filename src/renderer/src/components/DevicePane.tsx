@@ -81,7 +81,7 @@ export function DevicePane({
   const canShowVideo = session.status === 'streaming'
 
   return (
-    <div ref={paneRef} className={`device-pane ${focused ? 'focused' : ''} ${isFullscreen ? 'is-fullscreen' : ''}`} data-testid={`pane-${session.id}`}>
+    <div ref={paneRef} className={`device-pane ${focused ? 'focused' : ''} ${isFullscreen ? 'is-fullscreen' : ''}`} data-testid={`pane-${session.id}`} onPointerDownCapture={() => { if (!focused) onFocus() }}>
       <header className="pane-head">
         <div className="pane-title">
           <span className={`live-dot ${session.status}`} />
@@ -195,7 +195,7 @@ export function DevicePane({
           onRecordingChange={setRecording}
           onExitKeyboard={() => setKeyboardEnabled(false)}
         />
-        <PluginOverlayHost session={session} active={focused} />
+        <PluginOverlayHost session={session} active={focused} onFocus={onFocus} />
         {session.status === 'error' ? (
           <div className="pane-error">
             <div className="pane-error-title">{t('stage.errorTitle')}</div>

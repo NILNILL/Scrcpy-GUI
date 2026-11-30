@@ -270,6 +270,10 @@ export interface AppApi {
   windowMinimize: () => void
   windowToggleMaximize: () => void
   windowClose: () => void
+  focusWindow: () => Promise<void>
+  fitDetachedWindow: (width: number, height: number) => Promise<void>
+  saveTextFile: (suggestedName: string, content: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean }>
+  openTextFile: () => Promise<{ ok: boolean; content?: string; path?: string; canceled?: boolean }>
   windowIsMaximized: () => Promise<boolean>
   setFullScreen: (fullscreen: boolean) => void
   relaunch: () => void

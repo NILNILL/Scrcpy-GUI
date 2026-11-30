@@ -1,0 +1,10 @@
+nodeLinker: hoisted
+packageImportMethod: copy
+storeDir: .pnpm-store
+strictPeerDependencies: false
+registry: https://registry.npmjs.org/
+onlyBuiltDependencies:
+  - electron
+  - esbuild
+ignoredBuiltDependencies:
+  - electron-winstaller

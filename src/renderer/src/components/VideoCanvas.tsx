@@ -101,6 +101,39 @@ export const VideoCanvas = forwardRef<VideoCanvasHandle, VideoCanvasProps>(funct
   const recorderStreamRef = useRef<MediaStream | null>(null)
   const activePointerRef = useRef(false)
   const recordingRef = useRef(false)
+  const fitCanvasRef = useRef<() => void>(() => {})
+
+  // The canvas is an object-fit replacement element. Relying on object-fit
+  // alone leaves the old portrait box in place after the phone rotates until
+  // the window is resized. Fit the canvas to the current frame explicitly and
+  // observe the wrapper so a rotate/resize immediately produces a new box.
+  const fitCanvas = useCallback((): void => {
+    const canvas = canvasRef.current
+    const wrap = wrapRef.current
+    if (!canvas || !wrap) return
+    const vw = canvas.width
+    const vh = canvas.height
+    const cw = wrap.clientWidth
+    const ch = wrap.clientHeight
+    if (!vw || !vh || !cw || !ch) return
+    const scale = Math.min(cw / vw, ch / vh)
+    canvas.style.width = `${Math.max(1, Math.floor(vw * scale))}px`
+    canvas.style.height = `${Math.max(1, Math.floor(vh * scale))}px`
+  }, [])
+  fitCanvasRef.current = fitCanvas
+
+  useEffect(() => {
+    const wrap = wrapRef.current
+    if (!wrap) return
+    const observer = new ResizeObserver(() => fitCanvas())
+    observer.observe(wrap)
+    window.addEventListener('resize', fitCanvas)
+    fitCanvas()
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', fitCanvas)
+    }
+  }, [fitCanvas])
 
   const configureDecoder = useCallback((codec: string): boolean => {
     const decoder = decoderRef.current
@@ -156,6 +189,7 @@ export const VideoCanvas = forwardRef<VideoCanvasHandle, VideoCanvasProps>(funct
           if (target.width !== width || target.height !== height) {
             target.width = width
             target.height = height
+            fitCanvasRef.current()
           }
           ctx.drawImage(frame, 0, 0, width, height)
           frame.close()
@@ -265,7 +299,10 @@ export const VideoCanvas = forwardRef<VideoCanvasHandle, VideoCanvasProps>(funct
       session.height > 0 &&
       (previous.width !== session.width || previous.height !== session.height)
     lastDimensionsRef.current = { width: session.width, height: session.height }
-    if (changed) setDecoderEpoch((value) => value + 1)
+    if (changed) {
+      setDecoderEpoch((value) => value + 1)
+      requestAnimationFrame(() => fitCanvasRef.current())
+    }
   }, [session.width, session.height])
 
   const stopRecordingInternal = useCallback(async () => {
