@@ -6,6 +6,14 @@ Windows 上的 scrcpy 桌面客户端。主进程直接实现 scrcpy-server 5.x 
 
 ![控制台](screenshots/30-home-character.png)
 
+## 下载
+
+- [Scrcpy-GUI 1.1.0 安装包](https://github.com/NILNILL/Scrcpy-GUI/releases/download/1.1.0/Scrcpy-GUI-1.1.0-setup.exe)
+- [键盘按键悬浮球插件 1.0.0](https://github.com/NILNILL/Scrcpy-GUI/releases/download/1.1.0/plugin-tap-keyboard-1.0.0.zip)
+- [全部 Releases](https://github.com/NILNILL/Scrcpy-GUI/releases)
+
+安装包不内嵌插件；`win-unpacked` 的 `plugins/tap-keyboard` 是可直接删除的外部插件。安装版把插件 zip 解压到 `%APPDATA%\Scrcpy-GUI\plugins\`。
+
 ## 功能
 
 - **多设备**：USB 与 Wi-Fi 设备可同时连接，每个设备有独立视频页和操作栏。
