@@ -32,7 +32,7 @@ Windows 上的 scrcpy 桌面客户端。主进程直接实现 scrcpy-server 5.x 
 | 层 | 选型 |
 | --- | --- |
 | 桌面外壳 | Electron 45（Windows x64） |
-| UI | React 19 + TypeScript + 手写 CSS 设计系统 |
+| UI | React 19 + TypeScript + CSS 设计系统 |
 | 构建 | electron-vite 6 / Vite 8 |
 | 视频 | scrcpy-server 5.0.1 H.264/H.265 流 → WebCodecs `VideoDecoder` → Canvas 2D |
 | 控制 | 主进程直接实现 scrcpy control 协议：touch / key / scroll / rotate / panel / clipboard |
