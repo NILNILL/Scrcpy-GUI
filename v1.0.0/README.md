@@ -27,7 +27,7 @@ Scrcpy-GUI 是面向 Windows 的 scrcpy 桌面客户端。它把 scrcpy 的镜�
 | 层 | 技术 |
 | --- | --- |
 | 桌面壳 | Electron 45 |
-| 界面 | React 19、TypeScript、手写 CSS |
+| 界面 | React 19、TypeScript、 CSS |
 | 构建 | electron-vite 6、Vite 8 |
 | 视频 | scrcpy-server 5.0.1、WebCodecs `VideoDecoder`、Canvas 2D |
 | 控制 | 直接实现 scrcpy control 协议 |
