@@ -53,6 +53,12 @@ function pluginRoots(): string[] {
   return [...new Set(roots.map((root) => path.resolve(root)))]
 }
 
+const MIN_PLUGIN_REVISIONS: Record<string, number> = { 'tap-keyboard': 3 }
+
+function isSupportedPlugin(manifest: PluginManifest): boolean {
+  return manifest.revision >= (MIN_PLUGIN_REVISIONS[manifest.id] ?? 0)
+}
+
 function readPluginManifest(folderPath: string): PluginManifest | null {
   try {
     const manifestPath = path.join(folderPath, 'plugin.json')
@@ -94,7 +100,7 @@ function scanPlugins(): InstalledPlugin[] {
       if (!entry.isDirectory()) continue
       const folderPath = path.join(dir, entry.name)
       const manifest = readPluginManifest(folderPath)
-      if (!manifest) continue
+      if (!manifest || !isSupportedPlugin(manifest)) continue
       const existing = byId.get(manifest.id)
       if (!existing || manifest.revision > existing.manifest.revision) {
         byId.set(manifest.id, { manifest, folder: entry.name, enabled: enabled.has(manifest.id) })
@@ -117,7 +123,7 @@ function loadPluginCode(id: string): PluginCode {
       if (!entry.isDirectory()) continue
       const folderPath = path.join(dir, entry.name)
       const manifest = readPluginManifest(folderPath)
-      if (!manifest || manifest.id !== id) continue
+      if (!manifest || manifest.id !== id || !isSupportedPlugin(manifest)) continue
       if (!best || manifest.revision > best.manifest.revision) best = { manifest, path: folderPath }
     }
   }
