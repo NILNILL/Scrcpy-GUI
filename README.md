@@ -155,25 +155,9 @@ release/win-unpacked/
 
 每个设备对应主进程中的一个 `ScrcpySession`。会话更新通过统一广播发给所有窗口，渲染进程用 session id 区分；视频 chunk 包含 session id，解码器按 id 过滤。独立窗口通过 `?detached=<sessionId>` 路由到单个设备。
 
-### 横竖屏切换为什么需要重建解码器？
-
-旋转后编码尺寸和 SPS/PPS 会变化，旧的 `VideoDecoder` 配置不再匹配。代码监听会话尺寸变化，关闭旧解码器，等待新的 config + key frame 后重建；画布同时重新 fit。
-
-### 多点触控的 pointerId 如何分配？
-
-插件为每个按下的映射键分配唯一正整数 pointerId，与 down/up 成对发送。不同按键同时按下时使用不同 id，Android 侧因此能识别多个触点。
-
-### 插件为什么不直接编进应用？
-
-插件是可选能力，且需要满足“删除即彻底移除”的要求。应用只提供宿主和注入点，插件文件独立存在；没有插件时插件页只显示空状态。代价是插件拥有渲染进程权限，必须只安装可信来源。
-
 ### 设备 USB / Wi-Fi 切换后为什么还能记住方案？
 
 不使用 adb 的临时 transport serial 作为唯一标识，而是读取设备稳定的 `ro.serialno`；失败时回退 Android ID 或 adb serial。插件按稳定 key 保存方案，因此同一手机换连接方式仍能命中。
-
-### 为什么安装包没有签名？
-
-当前构建使用 electron-builder 的未签名配置，Windows 可能显示 SmartScreen 提示。正式分发需要配置 Authenticode 证书。
 
 ### 支持音频吗？
 
